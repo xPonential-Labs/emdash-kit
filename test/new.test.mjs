@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, symlinkSync, realpathSync } from "node:fs";
+import { cpSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, symlinkSync, realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,6 +33,11 @@ test("new: writes wrangler.jsonc and package.json for example.com", () => {
 	const version = JSON.parse(readFileSync(join(kit, "package.json"), "utf8")).version;
 	const pkg = JSON.parse(readFileSync(join(d, "cms/package.json"), "utf8"));
 	assert.equal(pkg.dependencies["emdash-kit"], `file:vendor/emdash-kit-${version}.tgz`);
+	const peers = JSON.parse(readFileSync(join(kit, "package.json"), "utf8")).peerDependencies;
+	for (const n of ["emdash", "@emdash-cms/cloudflare"]) {
+		assert.equal(peers[n], "1.7.1", n);
+		assert.equal(pkg.dependencies[n], peers[n], n);
+	}
 	assert.equal(existsSync(join(d, "cms/vendor")), false);
 	assert.ok(existsSync(join(d, "cms/.gitignore")) && existsSync(join(d, "cms/seed/example.json")));
 });
@@ -69,13 +74,19 @@ test("new: the generated site seeds and builds against the kit's installed depen
 	const d = tmp();
 	assert.equal(run(["example.com", "--d1-id", D1, "--dir", d]).status, 0);
 	const cms = join(d, "cms");
-	// Link the kit's installed tree (no npm install) and the kit itself as emdash-kit.
+	// Link the kit's installed tree (no npm install; emdash is copied) and the kit itself as emdash-kit.
 	const nm = join(cms, "node_modules");
 	mkdirSync(nm);
 	for (const e of readdirSync(join(kit, "node_modules"))) {
-		if (e !== ".astro" && e !== "emdash-kit") symlinkSync(realpathSync(join(kit, "node_modules", e)), join(nm, e));
+		if (e === ".astro" || e === "emdash-kit") continue;
+		// emdash is copied, as an install would: vite cannot compile the <style> of its admin.astro
+		// through a symlink that leads outside the site.
+		if (e === "emdash") cpSync(join(kit, "node_modules", e), join(nm, e), { recursive: true });
+		else symlinkSync(realpathSync(join(kit, "node_modules", e)), join(nm, e));
 	}
-	symlinkSync(kit, join(nm, "emdash-kit"));
+	// The kit is copied too, so its own imports resolve emdash from the site, not from this checkout.
+	const skip = new Set(["node_modules", ".git"].map((n) => join(kit, n)));
+	cpSync(kit, join(nm, "emdash-kit"), { recursive: true, filter: (src) => !skip.has(src.replace(/\/$/, "")) });
 	// EmDash fetches its admin font at build time; a cache outside the repo survives between runs.
 	const cache = process.env.EMDASH_KIT_TEST_FONT_CACHE ?? join(homedir(), "workspace/temp/kit-starter-font-cache");
 	mkdirSync(cache, { recursive: true });
