@@ -35,7 +35,7 @@ test("new: writes wrangler.jsonc and package.json for example.com", () => {
 	assert.equal(pkg.dependencies["emdash-kit"], `file:vendor/emdash-kit-${version}.tgz`);
 	const peers = JSON.parse(readFileSync(join(kit, "package.json"), "utf8")).peerDependencies;
 	for (const n of ["emdash", "@emdash-cms/cloudflare"]) {
-		assert.equal(peers[n], "1.7.1", n);
+		assert.equal(peers[n], "1.8.0", n);
 		assert.equal(pkg.dependencies[n], peers[n], n);
 	}
 	assert.equal(existsSync(join(d, "cms/vendor")), false);

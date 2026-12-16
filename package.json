@@ -1,6 +1,6 @@
 {
 	"name": "emdash-kit",
-	"version": "1.5.0",
+	"version": "1.6.0",
 	"description": "Shared Worker entry, Astro config and content tools for EmDash sites on Cloudflare Workers (Free plan)",
 	"type": "module",
 	"license": "MIT",
@@ -42,8 +42,8 @@
 	"peerDependencies": {
 		"@astrojs/cloudflare": ">=14",
 		"@astrojs/react": ">=6",
-		"@emdash-cms/cloudflare": "1.7.1",
+		"@emdash-cms/cloudflare": "1.8.0",
 		"astro": ">=7",
-		"emdash": "1.7.1"
+		"emdash": "1.8.0"
 	}
 }
